@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sprint Planning Worksheet</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#fff;color:#1a1a1a;padding:1.5rem}
+h2{font-size:18px;font-weight:500;margin-bottom:1.25rem;color:#1a1a1a}
+.controls{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:1.25rem;align-items:center}
+.controls select{font-size:13px;padding:6px 10px;border-radius:6px;border:1px solid #d0d0d0;background:#fff;color:#1a1a1a}
+.filter-label{font-size:12px;color:#666;margin-right:2px}
+.stat-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:1.25rem}
+.stat{background:#f5f5f5;border-radius:8px;padding:0.75rem 1rem}
+.stat-label{font-size:11px;color:#666;margin-bottom:4px}
+.stat-val{font-size:20px;font-weight:500;color:#1a1a1a}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{text-align:left;padding:6px 10px;border-bottom:1px solid #e0e0e0;color:#666;font-weight:500;white-space:nowrap;background:#fafafa}
+td{padding:7px 10px;border-bottom:1px solid #f0f0f0;color:#1a1a1a;vertical-align:middle}
+tr:hover td{background:#f9f9f9}
+.badge{display:inline-block;padding:2px 8px;border-radius:6px;font-size:11px;font-weight:500;white-space:nowrap}
+.b-sendout{background:#EEEDFE;color:#3C3489}
+.b-messaging{background:#E1F5EE;color:#085041}
+.b-powersearch{background:#FAEEDA;color:#633806}
+.b-bug{background:#FCEBEB;color:#791F1F}
+.b-debt{background:#F1EFE8;color:#444441}
+.score-bar{display:flex;align-items:center;gap:6px}
+.bar-bg{flex:1;height:6px;border-radius:3px;background:#e0e0e0;overflow:hidden}
+.bar-fill{height:100%;border-radius:3px}
+.score-num{font-size:12px;font-weight:500;min-width:22px;text-align:right}
+.loe-pill{display:inline-block;padding:2px 7px;border-radius:10px;font-size:11px;font-weight:500}
+.loe-s{background:#EAF3DE;color:#3B6D11}
+.loe-m{background:#FAEEDA;color:#854F0B}
+.loe-l{background:#FCEBEB;color:#A32D2D}
+.loe-xl{background:#FBEAF0;color:#72243E}
+.in-sprint td{background:#EEF6FF!important}
+.add-btn{font-size:11px;cursor:pointer;padding:3px 9px;border-radius:6px;border:1px solid #d0d0d0;background:#fff;color:#555}
+.add-btn:hover{background:#f0f0f0}
+.add-btn.added{color:#1D9E75;border-color:#9FE1CB;background:#f0fdf7}
+.sprint-bar-wrap{display:flex;align-items:center;gap:8px;margin-bottom:1rem}
+.sprint-track{flex:1;height:8px;border-radius:4px;background:#e0e0e0;overflow:hidden}
+.sprint-fill{height:100%;border-radius:4px;background:#378ADD;transition:width 0.3s}
+.sprint-fill.warn{background:#EF9F27}
+.sprint-fill.over{background:#E24B4A}
+.sprint-pts{font-size:12px;color:#666}
+.clear-btn{font-size:11px;cursor:pointer;padding:3px 9px;border-radius:6px;border:1px solid #d0d0d0;background:#fff;color:#555;margin-left:auto}
+.clear-btn:hover{background:#f0f0f0}
+.hint{font-size:11px;color:#999;margin-top:10px}
+</style>
+</head>
+<body>
+
+<h2>Sprint Planning Worksheet</h2>
+
+<div class="stat-row" id="stats"></div>
+
+<div class="controls">
+  <span class="filter-label">Initiative</span>
+  <select id="initFilter">
+    <option value="all">All</option>
+    <option value="bug">Bugs</option>
+    <option value="sendout">Make Sendouts Great</option>
+    <option value="messaging">Smart Messaging / Engage</option>
+    <option value="powersearch">Power Search</option>
+    <option value="debt">Tech Debt</option>
+  </select>
+  <span class="filter-label" style="margin-left:8px">LOE</span>
+  <select id="loeFilter">
+    <option value="all">All</option>
+    <option value="S">S</option>
+    <option value="M">M</option>
+    <option value="L">L</option>
+    <option value="XL">XL</option>
+  </select>
+  <span class="filter-label" style="margin-left:8px">Sort</span>
+  <select id="sortBy">
+    <option value="total">Total score</option>
+    <option value="cs">CS score</option>
+    <option value="loe">LOE (small first)</option>
+    <option value="init">Initiative order</option>
+  </select>
+  <button class="clear-btn" onclick="clearSprint()">Clear sprint</button>
+</div>
+
+<div class="sprint-bar-wrap">
+  <span class="filter-label">Sprint budget</span>
+  <div class="sprint-track"><div class="sprint-fill" id="sprintFill"></div></div>
+  <span class="sprint-pts" id="sprintPts">0 / 20 pts</span>
+</div>
+
+<table>
+  <thead>
+    <tr>
+      <th>Ticket</th>
+      <th>Initiative</th>
+      <th>CS score</th>
+      <th>Alignment</th>
+      <th>Blocker?</th>
+      <th>LOE</th>
+      <th>Total</th>
+      <th>Sprint</th>
+    </tr>
+  </thead>
+  <tbody id="ticketBody"></tbody>
+</table>
+<p class="hint">CS score = Frequency + Impact + Profitability + Requestor (max 12). Alignment = strategic fit to current initiative priority (max 5). Total = CS + Alignment (max 17).</p>
+
+<script>
+var TICKETS=[
+  {id:'ATS-9445',title:'Anonymize Candidate Quick Link (Sendouts)',init:'sendout',cs:{f:2,i:2,p:2,r:2},align:5,loe:'S',blocker:null},
+  {id:'ATS-9443',title:'Rename "Recommend Hire" Button (HM Sendout)',init:'sendout',cs:{f:2,i:2,p:2,r:2},align:5,loe:'S',blocker:null},
+  {id:'ATS-9291',title:'Dynamic Audiences, Saved Searches & Bulk Email',init:'messaging',cs:{f:3,i:3,p:3,r:3},align:4,loe:'XL',blocker:null},
+  {id:'ENG-34',title:'Email Applicant Ability for Conversations',init:'messaging',cs:{f:3,i:3,p:2,r:2},align:4,loe:'L',blocker:null},
+  {id:'ENG-12',title:'AI Agent Inventory',init:'messaging',cs:{f:2,i:3,p:3,r:2},align:4,loe:'L',blocker:'May depend on ENG-10'},
+  {id:'ENG-10',title:'Applicant Detail (Engage)',init:'messaging',cs:{f:3,i:3,p:3,r:2},align:4,loe:'M',blocker:null},
+  {id:'ENG-11',title:'Job Detail (Engage)',init:'messaging',cs:{f:3,i:3,p:3,r:2},align:4,loe:'M',blocker:null},
+  {id:'ENG-13',title:'Create Job (Engage)',init:'messaging',cs:{f:2,i:2,p:3,r:2},align:4,loe:'M',blocker:null},
+  {id:'ENG-14',title:'Create Applicant (Engage)',init:'messaging',cs:{f:2,i:2,p:3,r:2},align:4,loe:'M',blocker:null},
+  {id:'ENG-15',title:'Universal Search: Jobs & Applicants',init:'messaging',cs:{f:2,i:3,p:2,r:2},align:4,loe:'L',blocker:null},
+  {id:'ENG-16',title:'Submittal Evaluation View',init:'messaging',cs:{f:2,i:3,p:2,r:2},align:4,loe:'M',blocker:null},
+  {id:'ENG-17',title:'User Level UX Preferences',init:'messaging',cs:{f:1,i:2,p:2,r:2},align:3,loe:'M',blocker:null},
+  {id:'ENG-18',title:'Emails with Magic Links',init:'messaging',cs:{f:2,i:2,p:2,r:2},align:3,loe:'M',blocker:null},
+  {id:'ENG-21',title:'Responsive UX for HM (Chat-focused)',init:'messaging',cs:{f:2,i:3,p:2,r:2},align:4,loe:'L',blocker:null},
+  {id:'ATS-9449',title:'Power Search Facelift Analysis & Mockup',init:'powersearch',cs:{f:3,i:3,p:2,r:2},align:3,loe:'M',blocker:'Blocks most PS impl.'},
+  {id:'ATS-9438',title:'All Child Companies Search (Power Search)',init:'powersearch',cs:{f:2,i:2,p:2,r:2},align:3,loe:'M',blocker:null},
+  {id:'ATS-9426',title:'PS & Reporting Business Analysis (Next-Gen)',init:'powersearch',cs:{f:3,i:3,p:3,r:3},align:3,loe:'L',blocker:'Blocks ATS-9417+'},
+  {id:'ATS-9423',title:'Power Search Platform Update Plan',init:'powersearch',cs:{f:3,i:3,p:3,r:3},align:3,loe:'M',blocker:'Blocks impl. tickets'},
+  {id:'ATS-9417',title:'Enable Vector-Based Search',init:'powersearch',cs:{f:3,i:3,p:3,r:3},align:3,loe:'XL',blocker:'Needs ATS-9426/9423'},
+  {id:'ATS-9376',title:'Index Activities for Contacts & Applicants',init:'powersearch',cs:{f:2,i:3,p:2,r:2},align:3,loe:'L',blocker:'Needs ATS-9423'},
+  {id:'ATS-9328',title:'Add Offer Letter Fields to Candidate PS',init:'powersearch',cs:{f:2,i:2,p:2,r:2},align:3,loe:'M',blocker:null},
+  {id:'ATS-9304',title:'Clean Up Candidate Search "Everything" Filter',init:'debt',cs:{f:3,i:2,p:1,r:2},align:2,loe:'S',blocker:null},
+  {id:'ATS-9074',title:'Arrow Nav for HM Power Search Results',init:'powersearch',cs:{f:1,i:1,p:1,r:1},align:2,loe:'S',blocker:null},
+  {id:'ATS-8957',title:'Save Result Field Format in Saved Searches',init:'powersearch',cs:{f:2,i:2,p:1,r:1},align:2,loe:'S',blocker:null},
+  {id:'ATS-8937',title:'Status Notes Missing in "Everything" Filter',init:'bug',cs:{f:2,i:2,p:2,r:2},align:5,loe:'S',blocker:null}
+];
+
+var LOE_PTS={S:2,M:5,L:8,XL:13};
+var INIT_ORDER={bug:0,sendout:1,messaging:2,powersearch:3,debt:4};
+var INIT_LABELS={bug:'Bug',sendout:'Make Sendouts Great',messaging:'Smart Messaging',powersearch:'Power Search',debt:'Tech Debt'};
+var BADGE_CLASS={bug:'b-bug',sendout:'b-sendout',messaging:'b-messaging',powersearch:'b-powersearch',debt:'b-debt'};
+var sprint={};
+
+function csScore(t){return t.cs.f+t.cs.i+t.cs.p+t.cs.r}
+function total(t){return csScore(t)+t.align}
+
+function getFiltered(){
+  var init=document.getElementById('initFilter').value;
+  var loe=document.getElementById('loeFilter').value;
+  var arr=TICKETS.filter(function(t){return(init==='all'||t.init===init)&&(loe==='all'||t.loe===loe)});
+  var sort=document.getElementById('sortBy').value;
+  arr.sort(function(a,b){
+    if(sort==='total') return total(b)-total(a);
+    if(sort==='cs') return csScore(b)-csScore(a);
+    if(sort==='loe') return LOE_PTS[a.loe]-LOE_PTS[b.loe];
+    return INIT_ORDER[a.init]-INIT_ORDER[b.init]||total(b)-total(a);
+  });
+  return arr;
+}
+
+function sprintPts(){
+  var pts=0;
+  for(var id in sprint){if(sprint[id]){var t=TICKETS.find(function(x){return x.id===id});if(t) pts+=LOE_PTS[t.loe];}}
+  return pts;
+}
+
+function barColor(val,max){
+  var p=val/max;
+  if(p>=0.8) return '#1D9E75';
+  if(p>=0.5) return '#EF9F27';
+  return '#E24B4A';
+}
+
+function renderStats(){
+  var pts=sprintPts();
+  var inSprint=TICKETS.filter(function(t){return sprint[t.id]});
+  var featurePts=0,debtPts=0;
+  inSprint.forEach(function(t){
+    if(t.init==='debt') debtPts+=LOE_PTS[t.loe];
+    else featurePts+=LOE_PTS[t.loe];
+  });
+  var ratio=pts>0?Math.round((featurePts/pts)*100):0;
+  document.getElementById('stats').innerHTML=
+    '<div class="stat"><div class="stat-label">Sprint points</div><div class="stat-val">'+pts+' / 20</div></div>'+
+    '<div class="stat"><div class="stat-label">Tickets in sprint</div><div class="stat-val">'+inSprint.length+'</div></div>'+
+    '<div class="stat"><div class="stat-label">Feature / debt split</div><div class="stat-val">'+ratio+'% / '+(100-ratio)+'%</div></div>'+
+    '<div class="stat"><div class="stat-label">Target split</div><div class="stat-val" style="color:#999">80% / 20%</div></div>';
+  var pct=Math.min((pts/20)*100,100);
+  var fill=document.getElementById('sprintFill');
+  fill.style.width=pct+'%';
+  fill.className='sprint-fill'+(pts>20?' over':pts>=16?' warn':'');
+  document.getElementById('sprintPts').textContent=pts+' / 20 pts';
+}
+
+function render(){
+  var arr=getFiltered();
+  renderStats();
+  var rows='';
+  arr.forEach(function(t){
+    var cs=csScore(t);
+    var tot=total(t);
+    var inS=!!sprint[t.id];
+    rows+='<tr class="'+(inS?'in-sprint':'')+'">'+
+      '<td><div style="font-weight:500">'+t.id+'</div><div style="font-size:11px;color:#888;margin-top:2px">'+t.title+'</div></td>'+
+      '<td><span class="badge '+BADGE_CLASS[t.init]+'">'+INIT_LABELS[t.init]+'</span></td>'+
+      '<td><div class="score-bar"><div class="bar-bg"><div class="bar-fill" style="width:'+Math.round((cs/12)*100)+'%;background:'+barColor(cs,12)+'"></div></div><span class="score-num">'+cs+'/12</span></div></td>'+
+      '<td><div class="score-bar"><div class="bar-bg"><div class="bar-fill" style="width:'+Math.round((t.align/5)*100)+'%;background:#378ADD"></div></div><span class="score-num">'+t.align+'/5</span></div></td>'+
+      '<td style="font-size:11px;color:#888">'+(t.blocker||'—')+'</td>'+
+      '<td><span class="loe-pill loe-'+t.loe.toLowerCase()+'">'+t.loe+'</span></td>'+
+      '<td style="font-weight:500">'+tot+'/17</td>'+
+      '<td><button class="add-btn'+(inS?' added':'')+'" onclick="toggleSprint(\''+t.id+'\')">'+(inS?'✓ Added':'+ Add')+'</button></td>'+
+    '</tr>';
+  });
+  document.getElementById('ticketBody').innerHTML=rows;
+}
+
+function toggleSprint(id){sprint[id]=!sprint[id];render();}
+function clearSprint(){sprint={};render();}
+
+document.getElementById('initFilter').addEventListener('change',render);
+document.getElementById('loeFilter').addEventListener('change',render);
+document.getElementById('sortBy').addEventListener('change',render);
+render();
+</script>
+</body>
+</html>
